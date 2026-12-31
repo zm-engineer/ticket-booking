@@ -1,0 +1,53 @@
+name: ticket-booking
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # There is no ARM image. Docker emulates it on Apple Silicon.
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+      SQLCMDPASSWORD: ${DB_PASSWORD}
+    ports:
+      - '127.0.0.1:14330:1433'
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ['CMD', '/opt/mssql-tools18/bin/sqlcmd', '-C', '-S', 'localhost', '-U', 'sa', '-b', '-Q', 'SELECT 1']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  # SQL Server does not create databases on start, so this runs once and exits.
+  create-databases:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      SQLCMDPASSWORD: ${DB_PASSWORD}
+    entrypoint: ['/opt/mssql-tools18/bin/sqlcmd', '-C', '-S', 'sqlserver', '-U', 'sa', '-b', '-i', '/create-databases.sql']
+    volumes:
+      - ./docker/sqlserver/create-databases.sql:/create-databases.sql:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  api:
+    build: docker/php
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+    environment:
+      DB_HOST: sqlserver
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Lets the development server handle several requests at the same time.
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - '127.0.0.1:8010:8000'
+    volumes:
+      - ./backend:/app
+    depends_on:
+      create-databases:
+        condition: service_completed_successfully
+
+volumes:
+  sqlserver-data:
