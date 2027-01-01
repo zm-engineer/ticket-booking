@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow only reads the code.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the previous run.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # The password is created for this run only, so the repository needs no secrets.
+      - name: Create the environment files
+        run: |
+          echo "DB_PASSWORD=Ci1-$(openssl rand -hex 16)" > .env
+          cp backend/.env.example backend/.env
+
+      - name: Build the PHP image
+        run: docker compose build api
+
+      - name: Install the dependencies
+        run: |
+          docker compose run --rm -T --no-deps api composer install --no-interaction --no-progress
+          docker compose run --rm -T --no-deps api php artisan key:generate
+
+      - name: Check the code style
+        run: docker compose run --rm -T --no-deps api vendor/bin/pint --test
+
+      # Starts SQL Server and creates the databases first, as compose.yaml says.
+      - name: Run the tests
+        run: docker compose run --rm -T api php artisan test
+
+      - name: Show the SQL Server log
+        if: failure()
+        run: docker compose logs --tail=50 sqlserver create-databases
