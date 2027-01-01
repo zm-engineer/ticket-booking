@@ -23,6 +23,11 @@ class Trip extends Model
         ];
     }
 
+    public function hasDeparted(): bool
+    {
+        return $this->departs_at->isPast();
+    }
+
     /** @return HasMany<Seat, $this> */
     public function seats(): HasMany
     {

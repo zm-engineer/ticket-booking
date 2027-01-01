@@ -19,7 +19,7 @@ class HoldSeat
             // The seat is locked, not the hold, because a free seat has no hold row to lock.
             $seat = Seat::query()->lockForUpdate()->findOrFail($seatId);
 
-            if ($seat->trip->departs_at->isPast() || $seat->ticket()->exists()) {
+            if ($seat->trip->hasDeparted() || $seat->ticket()->exists()) {
                 throw new SeatUnavailableException;
             }
 

@@ -11,7 +11,7 @@ class Hold extends Model
 
     protected function casts(): array
     {
-        return ['expires_at' => 'immutable_datetime'];
+        return ['seat_id' => 'integer', 'expires_at' => 'immutable_datetime'];
     }
 
     public function isActive(): bool
