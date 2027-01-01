@@ -11,7 +11,7 @@ class Ticket extends Model
 
     protected function casts(): array
     {
-        return ['price_cents' => 'integer'];
+        return ['seat_id' => 'integer', 'price_cents' => 'integer'];
     }
 
     /** @return BelongsTo<Seat, $this> */

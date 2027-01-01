@@ -17,7 +17,7 @@ class Seat extends Model
 
     protected function casts(): array
     {
-        return ['number' => 'integer'];
+        return ['trip_id' => 'integer', 'number' => 'integer'];
     }
 
     /** @return BelongsTo<Trip, $this> */
