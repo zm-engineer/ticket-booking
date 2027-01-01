@@ -14,6 +14,11 @@ class Hold extends Model
         return ['expires_at' => 'immutable_datetime'];
     }
 
+    public function isActive(): bool
+    {
+        return $this->expires_at->isFuture();
+    }
+
     /** @return BelongsTo<Seat, $this> */
     public function seat(): BelongsTo
     {
