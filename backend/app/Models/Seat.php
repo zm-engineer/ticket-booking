@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\SeatStatus;
 use Database\Factories\SeatFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +20,26 @@ class Seat extends Model
     protected function casts(): array
     {
         return ['trip_id' => 'integer', 'number' => 'integer'];
+    }
+
+    public function status(): SeatStatus
+    {
+        return match (true) {
+            $this->ticket !== null => SeatStatus::Sold,
+            $this->hold?->isActive() === true => SeatStatus::Held,
+            default => SeatStatus::Available,
+        };
+    }
+
+    /**
+     * Same rule as status(), but for counting seats inside a query.
+     *
+     * @param  Builder<Seat>  $query
+     */
+    public function scopeAvailable(Builder $query): void
+    {
+        $query->whereDoesntHave('ticket')
+            ->whereDoesntHave('hold', fn (Builder $hold) => $hold->where('expires_at', '>', now()));
     }
 
     /** @return BelongsTo<Trip, $this> */

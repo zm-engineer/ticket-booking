@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         foreach (self::ROUTES as [$origin, $destination, $minutes, $priceCents]) {
             foreach ([1, 2, 3] as $day) {
                 foreach ([8, 16] as $hour) {
-                    $departsAt = now()->addDays($day)->setTime($hour, 0);
+                    $departsAt = now(config('booking.timezone'))->addDays($day)->setTime($hour, 0)->utc();
 
                     $trip = Trip::create([
                         'origin' => $origin,
